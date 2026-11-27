@@ -255,6 +255,32 @@ code{background:#FFF2E6;border-radius:5px;padding:1px 5px;font-size:12px;color:#
 .syncbox .st.ok{color:#3D7A54}
 .syncbox .st.no{color:#B4552F}
 
+/* ---------- timetable picker ---------- */
+.ttbar{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #FDEADA;border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);margin-bottom:12px}
+.ttbar .who{min-width:0;flex:1;line-height:1.35}
+.ttbar .who b{display:block;font-weight:normal;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttbar .who span{display:block;font-size:10.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttbar .pick{flex:0 0 auto;border:1.5px solid #FBE0CB;background:#FFF9F1;border-radius:13px;padding:5px 10px;color:var(--deep);text-align:right}
+.ttbar .pick .nm{display:flex;align-items:center;gap:3px;justify-content:flex-end;font-size:16px;line-height:1.25}
+.ttbar .pick .pd{display:block;font-size:10px;color:var(--ink2);margin-top:1px;letter-spacing:-.2px}
+.ttrow{display:flex;align-items:center;gap:8px;padding:8px 1px;border-bottom:1px dashed #F7E4D2}
+.ttrow:last-child{border-bottom:0}
+.ttrow .ck{width:25px;height:25px;border-radius:50%;border:1.5px solid #E7D3C2;background:#fff;display:grid;place-items:center;font-size:13px;color:transparent;flex:0 0 25px;padding:0}
+.ttrow.on .ck{background:var(--coral);border-color:var(--coral);color:#fff}
+.ttrow .nm{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttrow .nm small{display:block;font-size:10.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}
+.mainb{font-size:10.5px;background:#FFEFE4;color:var(--deep);border:1px solid #FFD3BC;border-radius:999px;padding:3px 9px;flex:0 0 auto}
+.mainb.off{background:#fff;color:#B79A86;border-color:#EFDCCB;font-size:10px;padding:3px 7px}
+.ttrow .minus{width:26px;height:26px;border-radius:9px;border:1.5px solid #F0DECE;background:#fff;color:#C08B72;font-size:16px;line-height:1;flex:0 0 26px;padding:0}
+.ttrow .minus:disabled{opacity:.3}
+.ttkid{font-size:13px;color:var(--ink2);margin:13px 0 2px;display:flex;align-items:center;gap:6px}
+.ttkid:first-of-type{margin-top:4px}
+.ttkid i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}
+.ttadd{display:flex;align-items:center;gap:7px;width:100%;border:1.5px dashed #F3D6BF;background:#FFFCF7;border-radius:12px;padding:9px;font-size:14px;color:#C97A5E;margin-top:9px;justify-content:center}
+.ttform{background:#FFFBF5;border:1px solid #FDE3CE;border-radius:13px;padding:10px;margin-top:9px}
+.datepair{display:flex;align-items:center;gap:6px}
+.datepair input{flex:1;min-width:0;font-size:12.5px;padding:7px 5px}
+
 /* ---------- modal / toast ---------- */
 .modal{position:fixed;inset:0;background:rgba(74,59,51,.42);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:14px}
 .modal .sheet{background:#FFFDFA;border-radius:20px;padding:16px;width:100%;max-width:420px;box-shadow:0 -6px 30px rgba(120,70,50,.2);max-height:88vh;overflow:auto}
@@ -317,21 +343,23 @@ const SYNC = {
 /* ---------------- state ---------------- */
 function defState(){
   return {
-    v: 1,
+    v: 2,
     kids: [
       { id:'k1', name:'윤', grade:'초5', color:'#F2705E' },
       { id:'k2', name:'봄', grade:'초2', color:'#4E9BE8' }
     ],
+    timetables: [],
     academies: [],
     dismissal: { k1:{}, k2:{} },
     dayMemos: { k1:{}, k2:{} },
     notes: [],
     dateMemos: {},
-    ui: { kid:'k1', all:false, tab:'timetable', weekend:false, from:14, to:20 }
+    ui: { kid:'k1', all:false, tab:'timetable', weekend:false, from:9, to:19, ttSel:{} }
   };
 }
 let S = defState();
 let form = { open:false, id:null, days:[], draft:null };
+let ttForm = null;            // { kidId, name, start, end } | null
 let calMonth = null;         // {y,m}
 let calSel = null;           // 'YYYY-MM-DD'
 
@@ -351,7 +379,7 @@ function load(){
       S = Object.assign(defState(), p);
       S.ui = Object.assign(defState().ui, p.ui || {});
       S.kids = Array.isArray(p.kids) && p.kids.length ? p.kids : defState().kids;
-      ['academies','notes'].forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
+      ['academies','notes','timetables'].forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
       ['dismissal','dayMemos','dateMemos'].forEach(k => { if(!S[k] || typeof S[k] !== 'object') S[k] = {}; });
     }
   }catch(e){ console.warn('load fail', e); }
@@ -373,8 +401,11 @@ function tint(hex, a){
   return `rgba(${r},${g},${b},${a})`;
 }
 function activeKids(){ return S.ui.all ? S.kids : S.kids.filter(k => k.id === S.ui.kid); }
-function acsOf(kidId){ return S.academies.filter(a => a.kidId === kidId); }
-function visibleAcs(){ const ks = activeKids().map(k => k.id); return S.academies.filter(a => ks.includes(a.kidId)); }
+function acsOf(kidId){
+  const t = ttOf(kidId);
+  return S.academies.filter(a => a.kidId === kidId && (!t || !a.ttId || a.ttId === t.id));
+}
+function visibleAcs(){ return activeKids().reduce((out, k) => out.concat(acsOf(k.id)), []); }
 function lessonsOn(dow, acs){
   const out = [];
   (acs || visibleAcs()).forEach(a => {
@@ -394,6 +425,89 @@ function durationHours(a){
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+/* ============================================================
+   🗂 아이별 다중 시간표
+   ============================================================ */
+const SEED_TT = [
+  { match:'윤', name:'5-2', start:'2026-08-17', end:'2026-12-31', subs:[
+    { n:'학교', c:'#5FAE8C', d:[[1,'09:00','14:30'],[2,'09:00','14:30'],[3,'09:00','13:50'],[4,'09:00','14:30'],[5,'09:00','14:30']] },
+    { n:'플라톤', c:'#7FC7A4', d:[[1,'15:00','16:00']] },
+    { n:'영어', c:'#E0618A', d:[[1,'16:20','17:20'],[2,'15:00','16:00'],[3,'15:30','16:30'],[4,'15:00','16:00']] },
+    { n:'컴퓨터', c:'#E39A3B', d:[[3,'14:40','15:20'],[5,'14:40','15:20']] },
+    { n:'줄넘기', c:'#5C93D6', d:[[2,'16:30','17:30'],[4,'16:30','17:30'],[5,'16:30','17:30']] }
+  ]},
+  { match:'봄', name:'2-2', start:'2026-08-24', end:'2026-12-31', subs:[
+    { n:'학교', c:'#5FAE8C', d:[[1,'09:00','12:50'],[2,'09:00','13:40'],[3,'09:00','13:40'],[4,'09:00','13:40'],[5,'09:00','12:50']] },
+    { n:'피아노', c:'#9A7BD0', d:[[1,'13:00','13:50'],[2,'14:00','14:50'],[4,'14:00','14:50']] },
+    { n:'한자1부', c:'#C9A227', d:[[3,'13:50','14:30'],[5,'13:00','13:40']] },
+    { n:'영어', c:'#E0618A', d:[[1,'14:00','15:00'],[2,'15:00','16:00'],[3,'14:40','15:40'],[4,'15:00','16:00']] },
+    { n:'줄넘기', c:'#5C93D6', d:[[1,'15:30','16:30'],[2,'16:30','17:30'],[3,'16:30','17:30'],[4,'16:30','17:30'],[5,'16:30','17:30']] }
+  ]}
+];
+function ttList(kidId){
+  return S.timetables.filter(t => t.kidId === kidId)
+    .sort((a,b) => (b.main?1:0) - (a.main?1:0));
+}
+function ttOf(kidId){
+  const list = ttList(kidId);
+  if(!list.length) return null;
+  const sel = (S.ui.ttSel || {})[kidId];
+  return list.find(t => t.id === sel) || list.find(t => t.main) || list[0];
+}
+function periodTxt(t){
+  if(!t) return '';
+  const f = d => String(d || '').replace(/-/g, '.');
+  if(t.start && t.end) return f(t.start) + ' ~ ' + f(t.end);
+  if(t.start) return f(t.start) + ' 부터';
+  if(t.end) return f(t.end) + ' 까지';
+  return '기간 없음';
+}
+function fitRange(){
+  let s = null, e = null;
+  visibleAcs().forEach(a => (a.days || []).forEach(d => {
+    const x = toMin(d.start), y = toMin(d.end);
+    if(x != null) s = s == null ? x : Math.min(s, x);
+    if(y != null) e = e == null ? y : Math.max(e, y);
+  }));
+  if(s == null || e == null) return;
+  const nf = Math.max(0, Math.floor(s / 60)), nt = Math.min(24, Math.ceil(e / 60));
+  if(nf < Number(S.ui.from)) S.ui.from = nf;
+  if(nt > Number(S.ui.to)) S.ui.to = nt;
+}
+/* v1 → v2: 아이마다 기본 시간표를 만들고, 예전 학원 기록은 그 시간표로 옮겨 붙입니다 */
+function migrate(){
+  let changed = false;
+  if(!Array.isArray(S.timetables)){ S.timetables = []; changed = true; }
+  if(!S.ui.ttSel || typeof S.ui.ttSel !== 'object'){ S.ui.ttSel = {}; changed = true; }
+  if(Number(S.ui.from) === 14 && Number(S.ui.to) === 20){ S.ui.from = 9; S.ui.to = 19; changed = true; }
+  S.kids.forEach(k => {
+    let list = ttList(k.id);
+    if(!list.length){
+      const seed = SEED_TT.find(s => String(k.name || '').includes(s.match));
+      const tt = { id: uid(), kidId: k.id, name: seed ? seed.name : (k.grade || '기본'),
+                   start: seed ? seed.start : '', end: seed ? seed.end : '', main: true };
+      S.timetables.push(tt);
+      S.academies.forEach(a => { if(a.kidId === k.id && !a.ttId) a.ttId = tt.id; });
+      if(seed) seed.subs.forEach(s => {
+        if(S.academies.some(a => a.kidId === k.id && a.name === s.n)) return;
+        S.academies.push({ id:uid(), ttId:tt.id, kidId:k.id, name:s.n, color:s.c,
+          days:s.d.map(([d, st, en]) => ({ d, start:st, end:en, memo:'' })),
+          fee:0, pay:'직접납부', payDay:'', transport:{ type:'walk' }, memo:'' });
+      });
+      list = [tt]; changed = true;
+    }else{
+      if(!list.some(t => t.main)){ list[0].main = true; changed = true; }
+      const def = (list.find(t => t.main) || list[0]).id;
+      S.academies.forEach(a => { if(a.kidId === k.id && !a.ttId){ a.ttId = def; changed = true; } });
+    }
+    if(!S.ui.ttSel[k.id] || !list.some(t => t.id === S.ui.ttSel[k.id])){
+      S.ui.ttSel[k.id] = (list.find(t => t.main) || list[0]).id; changed = true;
+    }
+  });
+  if(changed) fitRange();
+  return changed;
 }
 
 /* ============================================================
@@ -429,7 +543,8 @@ function applyRemote(remote){
     const keepUi = S.ui;
     S = Object.assign(defState(), payload);
     S.ui = Object.assign(defState().ui, keepUi, payload.ui || {});
-    ['academies','notes'].forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
+    ['academies','notes','timetables'].forEach(k => { if(!Array.isArray(S[k])) S[k] = []; });
+    migrate();
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     render();
     return true;
@@ -549,6 +664,76 @@ function renderHeader(){
   ).join('');
 }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- 시간표 이름 바 (상단) ---------- */
+function ttBar(){
+  if(S.ui.all){
+    const parts = S.kids.map(k => {
+      const t = ttOf(k.id);
+      return esc(k.name) + ' ' + (t ? esc(t.name) : '시간표 없음');
+    }).join(' · ');
+    return `<div class="ttbar">
+      <div class="who"><b>👥 모두 보기</b><span>${parts}</span></div>
+      <button class="pick" data-act="ttopen"><span class="nm">시간표 ⌄</span><span class="pd">아이별로 골라요</span></button>
+    </div>`;
+  }
+  const k = kidOf(S.ui.kid) || S.kids[0];
+  if(!k) return '';
+  const t = ttOf(k.id);
+  const n = ttList(k.id).length;
+  return `<div class="ttbar">
+    <div class="who"><b>${esc(k.name)}의 시간표</b><span>${t ? (n > 1 ? n + '개 중 골라서 봐요' : '이번 학기 시간표') : '시간표를 만들어 주세요'}</span></div>
+    <button class="pick" data-act="ttopen">
+      <span class="nm">${t ? esc(t.name) : '시간표 없음'} ⌄</span>
+      <span class="pd">${t ? periodTxt(t) : ''}</span>
+    </button>
+  </div>`;
+}
+
+/* ---------- 시간표 고르기 / 추가 / 삭제 ---------- */
+function openTtSheet(){ ttForm = null; renderTtSheet(); }
+function renderTtSheet(){
+  const kids = S.ui.all ? S.kids : [kidOf(S.ui.kid) || S.kids[0]].filter(Boolean);
+  let html = `<h3>🗂 시간표</h3>
+    <div class="muted" style="margin:-7px 0 6px;font-size:12px">아이마다 여러 시간표를 두고 골라 볼 수 있어요</div>`;
+  kids.forEach(k => {
+    const list = ttList(k.id);
+    html += `<div class="ttkid"><i style="background:${k.color}"></i>${esc(k.name)} <span class="muted" style="font-size:11.5px">· ${list.length}개</span></div>`;
+    list.forEach(t => {
+      const on = t.id === (S.ui.ttSel[k.id] || '');
+      const cnt = S.academies.filter(a => a.ttId === t.id).length;
+      html += `<div class="ttrow${on ? ' on' : ''}">
+        <button class="ck" data-act="ttsel" data-id="${k.id}|${t.id}" aria-label="이 시간표 보기">✓</button>
+        <span class="nm">${esc(t.name)}<small>${periodTxt(t)} · ${cnt}과목</small></span>
+        ${t.main
+          ? `<span class="mainb">메인</span>`
+          : `<button class="mainb off" data-act="ttmain" data-id="${k.id}|${t.id}">메인 지정</button>`}
+        <button class="minus" data-act="ttdel" data-id="${k.id}|${t.id}" ${list.length <= 1 ? 'disabled' : ''} aria-label="이 시간표 지우기">−</button>
+      </div>`;
+    });
+    if(ttForm && ttForm.kidId === k.id){
+      html += `<div class="ttform">
+        <div class="frow"><span class="flabel">시간표 이름</span>
+          <input class="in sm" id="tt-name" value="${esc(ttForm.name)}" placeholder="예) 5-2 · 겨울방학"></div>
+        <div class="frow"><span class="flabel">기간</span>
+          <div class="datepair">
+            <input class="in sm" type="date" id="tt-start" value="${esc(ttForm.start)}">
+            <span class="muted">~</span>
+            <input class="in sm" type="date" id="tt-end" value="${esc(ttForm.end)}">
+          </div></div>
+        <div class="factions">
+          <button class="btn ghost sm" data-act="ttcancel">취소</button>
+          <button class="btn sm" data-act="ttsave" data-id="${k.id}">추가</button>
+        </div>
+      </div>`;
+    }else{
+      html += `<button class="ttadd" data-act="ttnew" data-id="${k.id}">＋ 시간표 추가하기</button>`;
+    }
+  });
+  html += `<div class="factions"><button class="btn ghost" data-act="ttclose">닫기</button></div>`;
+  $('#sheet').innerHTML = html;
+  $('#modal').classList.remove('hidden');
+}
 
 /* ============================================================
    📅 시간표
@@ -691,6 +876,7 @@ function weekCard(){
       const bottom = Math.min(totalH, (e - from*60)/60*H);
       const h = Math.max(22, bottom - top - 3);
       const k = kidOf(l.ac.kidId) || { color:'#F2705E', name:'?' };
+      const c = l.ac.color || k.color;
       const tr = l.ac.transport || {};
       const key = l.ac.id + '|' + l.start;
       const isOv = !!partner[key];
@@ -706,8 +892,8 @@ function weekCard(){
         ? `<small>🚌${tr.depart ? ' ' + tr.depart : ' 셔틀'}</small>`
         : `<small>🚶 도보</small>`;
       const memo = l.day && l.day.memo ? `<small>📌 ${esc(l.day.memo)}</small>` : '';
-      blocks += `<div class="blk${isOv?' ov':''}${laneCls}" style="top:${top}px;height:${h}px;--c:${k.color};--bg:${tint(k.color, .13)};${laneStyle}" data-act="editac" data-id="${l.ac.id}">
-        <b><span>${esc(l.ac.name)}</span></b>
+      blocks += `<div class="blk${isOv?' ov':''}${laneCls}" style="top:${top}px;height:${h}px;--c:${c};--bg:${tint(c, .13)};${laneStyle}" data-act="editac" data-id="${l.ac.id}">
+        <b>${S.ui.all ? `<i class="ktag" style="background:${k.color}">${esc(String(k.name||'?').slice(0,1))}</i>` : ''}<span>${esc(l.ac.name)}</span></b>
         <small>${l.start}~${l.end}</small>
         ${trTxt}${memo}
       </div>`;
@@ -726,7 +912,7 @@ function weekCard(){
 
   return `
   <section class="card">
-    <h2>📅 주간 시간표 <span class="sub">${weekend?'월~일':'월~금'}</span></h2>
+    <h2>📅 주간 시간표 <span class="sub">${S.ui.all ? '모두 보기' : esc((ttOf(S.ui.kid)||{}).name||'')} · ${weekend?'월~일':'월~금'}</span></h2>
     <div class="ctrlrow">
       <button class="tog${weekend?' on':''}" data-act="weekend">🗓 주말 보기</button>
       <span class="rnglbl">범위</span>
@@ -822,8 +1008,9 @@ function academyTab(){
     const k = kidOf(a.kidId) || { color:'#F2705E', name:'?' };
     const dayChips = (a.days||[]).map(d =>
       `<span class="chip">${DOW[d.d]} ${d.start}~${d.end}${d.memo?' · '+esc(d.memo):''}</span>`).join('');
-    return `<div class="acard" style="--c:${k.color}">
-      <i class="bar" style="background:${k.color}"></i>
+    const ac2 = a.color || k.color;
+    return `<div class="acard" style="--c:${ac2}">
+      <i class="bar" style="background:${ac2}"></i>
       <div class="top">
         <div class="nm"><span class="kd" style="background:${k.color}">${esc(k.name)}</span>${esc(a.name)}</div>
         <div class="acts">
@@ -833,7 +1020,7 @@ function academyTab(){
       </div>
       <div class="chips">${dayChips}</div>
       <div class="chips">
-        <span class="chip o">💰 ${fmtWon(a.fee)}원</span>
+        <span class="chip o">💰 ${a.fee ? fmtWon(a.fee)+'원' : '무료'}</span>
         <span class="chip n">${esc(a.pay || '계좌이체')}</span>
         ${a.payDay ? `<span class="chip n">매월 ${a.payDay}일</span>` : ''}
       </div>
@@ -844,7 +1031,7 @@ function academyTab(){
 
   return `
   <div class="addbar">
-    <div class="t">🏫 학원 관리</div>
+    <div class="t">🏫 학원 관리 <span class="muted" style="font-size:12px">${S.ui.all ? '모두 보기' : esc((ttOf(S.ui.kid)||{}).name||'')}</span></div>
     <button class="btn sm" data-act="toggleform">${form.open ? '닫기 ▴' : '＋ 학원 추가'}</button>
   </div>
   ${formHtml}
@@ -857,6 +1044,9 @@ function academyTab(){
 function academyForm(){
   const d = form.draft || {};
   const kidsOpt = S.kids.map(k => `<option value="${k.id}"${(d.kidId||S.ui.kid)===k.id?' selected':''}>${esc(k.name)} (${esc(k.grade||'')})</option>`).join('');
+  const curKid = d.kidId || S.ui.kid;
+  const ttCur = d.ttId || (ttOf(curKid) || {}).id || '';
+  const ttOpts = ttList(curKid).map(t => `<option value="${t.id}"${ttCur===t.id?' selected':''}>${esc(t.name)}${t.main?' · 메인':''}</option>`).join('');
   const payOpt = ['계좌이체','카드','직접납부'].map(p => `<option value="${p}"${(d.pay||'계좌이체')===p?' selected':''}>${p}</option>`).join('');
   const dayOpts = Array.from({length:28}, (_,i) => { const v=i+1; return `<option value="${v}"${Number(d.payDay)===v?' selected':''}>${v}</option>`; }).join('');
   const dayBtns = [1,2,3,4,5,6,0].map(n =>
@@ -872,7 +1062,10 @@ function academyForm(){
   }).join('');
   const tr = d.transport || { type:'shuttle' };
   return `<div class="form">
-    <div class="frow"><span class="flabel">아이</span><select class="in sm" id="f-kid">${kidsOpt}</select></div>
+    <div class="f2 frow">
+      <div><span class="flabel">아이</span><select class="in sm" id="f-kid">${kidsOpt}</select></div>
+      <div><span class="flabel">시간표</span><select class="in sm" id="f-tt">${ttOpts}</select></div>
+    </div>
     <div class="frow"><span class="flabel">학원 이름</span>
       <input class="in" id="f-name" value="${esc(d.name||'')}" placeholder="예) 영어학원"></div>
     <div class="frow"><span class="flabel">요일 (여러 개 고를 수 있어요)</span>
@@ -912,6 +1105,8 @@ function collectForm(){
   const d = form.draft || {};
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   d.kidId = g('f-kid') || S.ui.kid;
+  const tts = ttList(d.kidId), tsel = g('f-tt');
+  d.ttId = tts.some(t => t.id === tsel) ? tsel : ((ttOf(d.kidId) || {}).id || '');
   d.name = g('f-name').trim();
   d.fee = Number(g('f-fee')) || 0;
   d.pay = g('f-pay') || '계좌이체';
@@ -944,7 +1139,8 @@ function openAcForm(ac){
     form = { open:true, id:ac.id, days, draft: JSON.parse(JSON.stringify(ac)) };
     form.draft.times = times;
   }else{
-    form = { open:true, id:null, days:[1,3,5], draft: JSON.parse(JSON.stringify({ name:'', fee:'', pay:'계좌이체', payDay:'', memo:'', transport:{ type:'shuttle', depart:'', arrive:'', from:'아파트 정문', to:'' }, kidId:S.ui.all ? (S.kids[0]||{}).id : S.ui.kid })) };
+    const kidId = S.ui.all ? ((S.kids[0]||{}).id) : S.ui.kid;
+    form = { open:true, id:null, days:[1,3,5], draft: JSON.parse(JSON.stringify({ name:'', fee:'', pay:'계좌이체', payDay:'', memo:'', ttId:(ttOf(kidId)||{}).id||'', transport:{ type:'shuttle', depart:'', arrive:'', from:'아파트 정문', to:'' }, kidId })) };
     form.draft.times = {1:{start:'',end:'',memo:''},3:{start:'',end:'',memo:''},5:{start:'',end:'',memo:''}};
   }
 }
@@ -959,6 +1155,7 @@ function saveAcForm(){
   if(days.some(x => !x.start || !x.end)){ toast('요일별 시작·끝 시간을 넣어 주세요'); return; }
   const ac = {
     id: form.id || uid(),
+    ttId: d.ttId || (ttOf(d.kidId) || {}).id || '',
     kidId: d.kidId,
     name: d.name,
     days,
@@ -983,20 +1180,21 @@ function saveAcForm(){
 function sampleData(){
   const k1 = S.kids[0], k2 = S.kids[1] || S.kids[0];
   if(!k1) return;
+  const t1 = (ttOf(k1.id) || {}).id || '', t2 = (ttOf(k2.id) || ttOf(k1.id) || {}).id || '';
   S.academies.push({
-    id: uid(), kidId: k1.id, name:'영어학원',
+    id: uid(), ttId: t1, kidId: k1.id, name:'영어학원',
     days:[{d:1,start:'15:30',end:'17:00',memo:''},{d:3,start:'15:30',end:'17:00',memo:'줄넘기'},{d:5,start:'15:30',end:'17:00',memo:'받아쓰기'}],
     fee:350000, pay:'계좌이체', payDay:15,
     transport:{ type:'shuttle', depart:'15:00', arrive:'15:20', from:'아파트 정문', to:'학원 앞' }, memo:'숙제 확인'
   });
   S.academies.push({
-    id: uid(), kidId: k2.id, name:'수학학원',
+    id: uid(), ttId: t2, kidId: k2.id, name:'수학학원',
     days:[{d:2,start:'16:00',end:'17:30',memo:''},{d:4,start:'16:00',end:'17:30',memo:'연산 2장'}],
     fee:280000, pay:'직접납부', payDay:5,
     transport:{ type:'walk' }, memo:''
   });
   S.academies.push({
-    id: uid(), kidId: k1.id, name:'피아노',
+    id: uid(), ttId: t1, kidId: k1.id, name:'피아노',
     days:[{d:2,start:'16:00',end:'17:00',memo:'악보 챙기기'},{d:4,start:'16:00',end:'17:00',memo:''}],
     fee:120000, pay:'카드', payDay:10,
     transport:{ type:'walk' }, memo:''
@@ -1157,7 +1355,7 @@ function statsTab(){
     </div>
     <div class="stat">
       <div class="box"><div class="v">${count}<span style="font-size:12px">회</span></div><div class="l">주간 수업 횟수</div></div>
-      <div class="box"><div class="v">${list.length}<span style="font-size:12px">곳</span></div><div class="l">다니는 학원</div></div>
+      <div class="box"><div class="v">${list.length}<span style="font-size:12px">곳</span></div><div class="l">다니는 곳</div></div>
     </div>
   </section>
   <section class="card">
@@ -1191,10 +1389,11 @@ function helpTab(){
   <section class="card">
     <h2>🗂 사용법</h2>
     <div class="hitem"><span class="n">1</span><div class="tx"><b>🏫 학원</b> 탭에서 <b>+ 학원 추가</b>로 학원·요일·시간·학원비·셔틀을 넣어요</div></div>
-    <div class="hitem"><span class="n">2</span><div class="tx"><b>📅 시간표</b>에서 오늘 다음 일정과 주간 표(주말 보기·시간 범위 조절)를 봐요</div></div>
-    <div class="hitem"><span class="n">3</span><div class="tx"><b>👥 모두 보기</b>를 켜면 윤·봄 일정이 겹칠 때 <b>겹침</b> 표시가 나와요</div></div>
-    <div class="hitem"><span class="n">4</span><div class="tx"><b>📆 캘린더</b>에서 매월 학원비 결제일과 수업을 보고 날짜별 메모를 남겨요</div></div>
-    <div class="hitem"><span class="n">5</span><div class="tx"><b>📌 요일별 준비물</b>은 시간표 탭 아래에서 요일마다 적어 둘 수 있어요</div></div>
+    <div class="hitem"><span class="n">2</span><div class="tx"><b>📅 시간표</b> 위의 <b>5-2 ▾</b>를 누르면 아이의 시간표를 골라 보거나 <b>+ 시간표 추가하기</b>로 새 학기 표를 만들 수 있어요</div></div>
+    <div class="hitem"><span class="n">3</span><div class="tx"><b>📅 시간표</b>에서 오늘 다음 일정과 주간 표(주말 보기·시간 범위 조절)를 봐요</div></div>
+    <div class="hitem"><span class="n">4</span><div class="tx"><b>👥 모두 보기</b>를 켜면 윤·봄 일정이 겹칠 때 <b>겹침</b> 표시가 나와요</div></div>
+    <div class="hitem"><span class="n">5</span><div class="tx"><b>📆 캘린더</b>에서 매월 학원비 결제일과 수업을 보고 날짜별 메모를 남겨요</div></div>
+    <div class="hitem"><span class="n">6</span><div class="tx"><b>📌 요일별 준비물</b>은 시간표 탭 아래에서 요일마다 적어 둘 수 있어요</div></div>
   </section>
   <section class="card">
     <h2>🏫 하교 시간</h2>
@@ -1231,11 +1430,11 @@ function render(){
   renderHeader();
   const m = $('#main');
   const t = S.ui.tab;
-  if(t === 'timetable') m.innerHTML = todayCard() + weekCard();
-  else if(t === 'academy') m.innerHTML = academyTab();
-  else if(t === 'calendar') m.innerHTML = calendarTab();
+  if(t === 'timetable') m.innerHTML = ttBar() + todayCard() + weekCard();
+  else if(t === 'academy') m.innerHTML = ttBar() + academyTab();
+  else if(t === 'calendar') m.innerHTML = ttBar() + calendarTab();
   else if(t === 'memo') m.innerHTML = memoTab();
-  else if(t === 'stats') m.innerHTML = statsTab();
+  else if(t === 'stats') m.innerHTML = ttBar() + statsTab();
   else m.innerHTML = helpTab();
   window.scrollTo({ top: 0 });
 }
@@ -1253,6 +1452,63 @@ document.addEventListener('click', e => {
     save(true); render(); return;
   }
   if(act === 'weekend'){ S.ui.weekend = !S.ui.weekend; save(true); render(); return; }
+  if(act === 'ttopen'){ openTtSheet(); return; }
+  if(act === 'ttclose'){ ttForm = null; closeModal(); return; }
+  if(act === 'ttnew'){
+    const cur = ttOf(id);
+    ttForm = { kidId:id, name:'', start:(cur&&cur.start)||'', end:(cur&&cur.end)||'' };
+    renderTtSheet();
+    setTimeout(() => { const el = document.getElementById('tt-name'); if(el) el.focus(); }, 40);
+    return;
+  }
+  if(act === 'ttcancel'){ ttForm = null; renderTtSheet(); return; }
+  if(act === 'ttsave'){
+    const nmEl = document.getElementById('tt-name'), stEl = document.getElementById('tt-start'), enEl = document.getElementById('tt-end');
+    const nm = (nmEl && nmEl.value || '').trim();
+    let st = (stEl && stEl.value) || '', en = (enEl && enEl.value) || '';
+    if(!nm){ toast('시간표 이름을 넣어 주세요'); return; }
+    if(st && en && en < st){ const t = st; st = en; en = t; }
+    const tt = { id: uid(), kidId:id, name:nm, start:st, end:en, main:false };
+    S.timetables.push(tt);
+    S.ui.ttSel[id] = tt.id;
+    ttForm = null;
+    S.updatedAt = Date.now(); save(); fitRange(); render(); renderTtSheet();
+    toast('“' + nm + '” 시간표를 만들었어요');
+    return;
+  }
+  if(act === 'ttsel'){
+    const [kidId, ttId] = String(id).split('|');
+    S.ui.ttSel[kidId] = ttId;
+    if(!S.ui.all) S.ui.kid = kidId;
+    S.updatedAt = Date.now(); save(true); fitRange(); render(); renderTtSheet();
+    return;
+  }
+  if(act === 'ttmain'){
+    const [kidId, ttId] = String(id).split('|');
+    S.timetables.forEach(t => { if(t.kidId === kidId) t.main = (t.id === ttId); });
+    S.ui.ttSel[kidId] = ttId;
+    if(!S.ui.all) S.ui.kid = kidId;
+    S.updatedAt = Date.now(); save(); render(); renderTtSheet();
+    toast('메인 시간표로 정했어요');
+    return;
+  }
+  if(act === 'ttdel'){
+    const [kidId, ttId] = String(id).split('|');
+    const t = S.timetables.find(x => x.id === ttId);
+    if(!t) return;
+    const list = ttList(kidId);
+    if(list.length <= 1){ toast('시간표는 하나 이상 있어야 해요'); return; }
+    const n = S.academies.filter(a => a.ttId === ttId).length;
+    if(!confirm('“' + t.name + '” 시간표를 지울까요?' + (n ? '\n이 시간표의 수업 ' + n + '개도 함께 지워져요.' : ''))) return;
+    S.timetables = S.timetables.filter(x => x.id !== ttId);
+    S.academies = S.academies.filter(a => a.ttId !== ttId);
+    const rest = ttList(kidId);
+    if(rest.length && !rest.some(x => x.main)) rest[0].main = true;
+    if(!rest.some(x => x.id === S.ui.ttSel[kidId])) S.ui.ttSel[kidId] = (rest.find(x => x.main) || rest[0]).id;
+    S.updatedAt = Date.now(); save(); fitRange(); render(); renderTtSheet();
+    toast('시간표를 지웠어요');
+    return;
+  }
   if(act === 'distoggle'){ S.ui.disOpen = !S.ui.disOpen; save(true); render(); return; }
   if(act === 'prevmonth'){ const mi = monthInfo(); calMonth = { y: mi.m === 0 ? mi.y-1 : mi.y, m: mi.m === 0 ? 11 : mi.m-1 }; render(); return; }
   if(act === 'nextmonth'){ const mi = monthInfo(); calMonth = { y: mi.m === 11 ? mi.y+1 : mi.y, m: mi.m === 11 ? 0 : mi.m+1 }; render(); return; }
@@ -1295,6 +1551,8 @@ document.addEventListener('click', e => {
     if(confirm('“' + k.name + '” 과(와) 그 아이의 학원 기록을 지울까요?')){
       S.kids = S.kids.filter(x => x.id !== id);
       S.academies = S.academies.filter(a => a.kidId !== id);
+      S.timetables = S.timetables.filter(t => t.kidId !== id);
+      delete S.ui.ttSel[id];
       delete S.dismissal[id]; delete S.dayMemos[id];
       if(S.ui.kid === id) S.ui.kid = S.kids[0].id;
       closeModal(); S.updatedAt = Date.now(); save(); render(); toast('아이를 지웠어요');
@@ -1313,6 +1571,7 @@ document.addEventListener('click', e => {
       const palette = ['#F2705E','#4E9BE8','#7BB661','#C08BE0','#E8A33D'];
       S.kids.push({ id: uid(), name: nm, grade: gr, color: palette[S.kids.length % palette.length] });
     }
+    migrate();
     closeModal(); S.updatedAt = Date.now(); save(); render(); toast('저장했어요');
     return;
   }
@@ -1359,7 +1618,7 @@ document.addEventListener('click', e => {
   }
   if(act === 'reset'){
     if(confirm('이 기기의 스케줄을 처음 상태로 되돌릴까요? (학원·메모 모두 지워져요)')){
-      S = defState(); save(); render(); toast('처음 상태로 돌아갔어요');
+      S = defState(); migrate(); save(); render(); toast('처음 상태로 돌아갔어요');
     }
     return;
   }
@@ -1373,7 +1632,8 @@ document.addEventListener('change', e => {
     if(to <= f) to = Math.min(24, f + 1);
     S.ui.from = f; S.ui.to = to; save(true); render(); return;
   }
-  if(t.id === 'f-kid' || t.id === 'f-pay' || t.id === 'f-day' || t.id === 'f-name' ||
+  if(t.id === 'f-kid'){ collectForm(); render(); return; }
+  if(t.id === 'f-tt' || t.id === 'f-pay' || t.id === 'f-day' || t.id === 'f-name' ||
      t.id === 'f-fee' || t.id === 'f-memo' || t.id === 'f-dep' || t.id === 'f-arr' ||
      t.id === 'f-from' || t.id === 'f-to'){
     collectForm(); return;
@@ -1398,6 +1658,7 @@ document.addEventListener('change', e => {
 
 /* ----- kid modal ----- */
 function openKidModal(k){
+  ttForm = null;
   const sheet = $('#sheet');
   sheet.innerHTML = `<h3>${k ? '✏️ 아이 정보 고치기' : '＋ 아이 추가'}</h3>
     <input type="hidden" id="m-id" value="${k ? k.id : ''}">
@@ -1417,6 +1678,7 @@ $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeMo
 
 /* ---------------- boot ---------------- */
 load();
+if(migrate()) save(true);
 S.ui.tab = 'timetable';   // 앱을 열면 항상 시간표(오늘)부터 보여 줍니다
 render();
 // 동기화를 켜 두었던 기기라면, 저장된 로그인으로 조용히 다시 연결합니다
