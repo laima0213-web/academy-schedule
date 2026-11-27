@@ -345,8 +345,8 @@ function defState(){
   return {
     v: 2,
     kids: [
-      { id:'k1', name:'윤', grade:'초5', color:'#F2705E' },
-      { id:'k2', name:'봄', grade:'초2', color:'#4E9BE8' }
+      { id:'k1', name:'윤', grade:'초5', gradeYear:2026, color:'#F2705E' },
+      { id:'k2', name:'봄', grade:'초2', gradeYear:2026, color:'#4E9BE8' }
     ],
     timetables: [],
     academies: [],
@@ -416,6 +416,25 @@ function lessonsOn(dow, acs){
   return out;
 }
 function nowMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+
+/* ---------------- 학년 (3월 새학기 기준 자동 진급) ---------------- */
+const GRADE_SEQ = ['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
+/* 3월 1일부터 새 학년도 (1~2월은 앞 학년도 그대로) */
+function schoolYear(d){
+  const x = d || new Date();
+  return x.getMonth() >= 2 ? x.getFullYear() : x.getFullYear() - 1;
+}
+/* 저장된 학년(k.grade)은 k.gradeYear 학년도 기준 → 지금 학년도만큼 올려서 보여 줍니다 */
+function gradeNow(k){
+  const g = String((k && k.grade) || '').trim();
+  const i = GRADE_SEQ.indexOf(g);
+  if(i < 0) return g;                       // '초5' 같은 형태가 아니면 그대로
+  const base = Number(k.gradeYear);
+  if(!base || isNaN(base)) return g;
+  const step = schoolYear() - base;
+  if(step <= 0) return g;
+  return GRADE_SEQ[Math.min(GRADE_SEQ.length - 1, i + step)];
+}
 function durationHours(a){
   return (a.days||[]).reduce((s,d) => {
     const x = toMin(d.start), y = toMin(d.end);
@@ -483,6 +502,7 @@ function migrate(){
   if(!S.ui.ttSel || typeof S.ui.ttSel !== 'object'){ S.ui.ttSel = {}; changed = true; }
   if(Number(S.ui.from) === 14 && Number(S.ui.to) === 20){ S.ui.from = 9; S.ui.to = 19; changed = true; }
   S.kids.forEach(k => {
+    if(!k.gradeYear || isNaN(Number(k.gradeYear))){ k.gradeYear = schoolYear(); changed = true; }
     let list = ttList(k.id);
     if(!list.length){
       const seed = SEED_TT.find(s => String(k.name || '').includes(s.match));
@@ -653,7 +673,7 @@ function renderHeader(){
   const kr = S.kids.map(k => {
     const on = !S.ui.all && k.id === S.ui.kid;
     return `<button class="kid${on?' on':''}" data-act="kid" data-id="${k.id}">
-      <i class="dot" style="background:${k.color}"></i>${esc(k.name)}<span class="gr">${esc(k.grade||'')}</span>
+      <i class="dot" style="background:${k.color}"></i>${esc(k.name)}<span class="gr">${esc(gradeNow(k))}</span>
     </button>`;
   }).join('');
   const editBtn = S.ui.all || !kidOf(S.ui.kid) ? '' : `<button class="kid" data-act="editkid" data-id="${S.ui.kid}" title="아이 정보 고치기">✏️</button>`;
@@ -756,11 +776,16 @@ function eventsToday(){
   return ev.filter(e => e.t != null).sort((a,b) => a.t - b.t);
 }
 function hm(m){ return pad2(Math.floor(m/60)) + ':' + pad2(m%60); }
+/* 분 → '3시간 19분' (분이 0이면 '3시간', 60분 미만이면 '45분') + 뒤에 붙는 말 */
+function durTxt(mins, tail){
+  const v = Math.max(0, Math.round(Number(mins) || 0));
+  const h = Math.floor(v / 60), m = v % 60;
+  if(!h) return m + '분' + (tail || '');
+  return h + '시간' + (m ? ' ' + m + '분' : '') + (tail || '');
+}
 function leftTxt(mins){
   if(mins < 0) return '';
-  if(mins < 60) return mins + '분 남았어요';
-  const h = Math.floor(mins/60), m = mins%60;
-  return h + '시간' + (m ? ' ' + m + '분' : '') + ' 남았어요';
+  return durTxt(mins, ' 남았어요');
 }
 function todayCard(){
   const ev = eventsToday();
@@ -778,7 +803,7 @@ function todayCard(){
   if(inLesson){
     head = `<div class="tl-kicker">지금 수업 중 · ${dow}</div>
       <div class="tl-big">${esc(inLesson.ac.name)}</div>
-      <div class="tl-sub">${esc(inLesson.kid.name)} · ${inLesson.time}~${hm(inLesson.end)} · ${inLesson.end - now}분 뒤 끝나요</div>`;
+      <div class="tl-sub">${esc(inLesson.kid.name)} · ${inLesson.time}~${hm(inLesson.end)} · ${durTxt(inLesson.end - now, ' 뒤 끝나요')}</div>`;
   }else if(next){
     const what = next.kind === 'shuttle' ? ' 셔틀' : '';
     head = `<div class="tl-kicker">다음 일정 · 오늘 ${dow}</div>
@@ -1043,7 +1068,7 @@ function academyTab(){
 }
 function academyForm(){
   const d = form.draft || {};
-  const kidsOpt = S.kids.map(k => `<option value="${k.id}"${(d.kidId||S.ui.kid)===k.id?' selected':''}>${esc(k.name)} (${esc(k.grade||'')})</option>`).join('');
+  const kidsOpt = S.kids.map(k => `<option value="${k.id}"${(d.kidId||S.ui.kid)===k.id?' selected':''}>${esc(k.name)} (${esc(gradeNow(k))})</option>`).join('');
   const curKid = d.kidId || S.ui.kid;
   const ttCur = d.ttId || (ttOf(curKid) || {}).id || '';
   const ttOpts = ttList(curKid).map(t => `<option value="${t.id}"${ttCur===t.id?' selected':''}>${esc(t.name)}${t.main?' · 메인':''}</option>`).join('');
@@ -1566,10 +1591,10 @@ document.addEventListener('click', e => {
     const editing = document.getElementById('m-id').value;
     if(editing){
       const k = kidOf(editing);
-      if(k){ k.name = nm; k.grade = gr; }
+      if(k){ k.name = nm; k.grade = gr; k.gradeYear = schoolYear(); }
     }else{
       const palette = ['#F2705E','#4E9BE8','#7BB661','#C08BE0','#E8A33D'];
-      S.kids.push({ id: uid(), name: nm, grade: gr, color: palette[S.kids.length % palette.length] });
+      S.kids.push({ id: uid(), name: nm, grade: gr, gradeYear: schoolYear(), color: palette[S.kids.length % palette.length] });
     }
     migrate();
     closeModal(); S.updatedAt = Date.now(); save(); render(); toast('저장했어요');
@@ -1664,8 +1689,8 @@ function openKidModal(k){
     <input type="hidden" id="m-id" value="${k ? k.id : ''}">
     <div class="frow"><span class="flabel">이름</span>
       <input class="in" id="m-name" value="${k ? esc(k.name) : ''}" placeholder="예) 윤"></div>
-    <div class="frow"><span class="flabel">학년</span>
-      <input class="in" id="m-grade" value="${k ? esc(k.grade||'') : ''}" placeholder="예) 초5"></div>
+    <div class="frow"><span class="flabel">학년 <span style="font-size:11px;color:#B79A86">· 매년 3월 1일 새학기에 한 학년씩 자동으로 올라가요</span></span>
+      <input class="in" id="m-grade" value="${k ? esc(gradeNow(k)) : ''}" placeholder="예) 초5"></div>
     <div class="factions">
       ${k ? `<button class="btn danger" data-act="delkid" data-id="${k.id}">삭제</button>` : ''}
       <button class="btn ghost" data-act="closeModal">취소</button>
