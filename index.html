@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png?v=chiikawa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --coral:#FF7E6B; --coral2:#FF9B77; --deep:#E2574A; --pink:#F4707B;
@@ -287,6 +287,84 @@ code{background:#FFF2E6;border-radius:5px;padding:1px 5px;font-size:12px;color:#
 .modal h3{margin:0 0 12px;font-size:16px;font-weight:normal}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:rgba(74,59,51,.92);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.22s;z-index:90;pointer-events:none;max-width:86vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ 모드 전환 (시간표 / 월 교육비) ============ */
+.modesw{display:flex;gap:4px;background:rgba(255,255,255,.22);padding:4px;border-radius:13px;margin:6px 0 9px}
+.modesw button{flex:1 1 0;border:0;background:transparent;color:#FFF3EA;font-size:13px;padding:8px 2px;border-radius:10px;white-space:nowrap;letter-spacing:-.3px}
+.modesw button.on{background:#fff;color:var(--deep);box-shadow:0 2px 8px rgba(180,80,60,.2);font-size:13px}
+
+/* ============ 💰 월 교육비 (어른용 모던 스타일) ============ */
+body.mode-edu{background:#F2F5FA;color:#16233A;font-family:'Noto Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif}
+body.mode-edu header{background:#fff;color:#16233A;box-shadow:0 1px 0 #E4EAF3;border-radius:0;padding:12px 13px 11px}
+body.mode-edu .brand{color:#0B2A5B;font-size:16.5px;text-shadow:none;letter-spacing:-.3px}
+body.mode-edu .hdr-date,body.mode-edu .kids,body.mode-edu .tabs,body.mode-edu .allbtn{display:none !important}
+body.mode-edu .modesw{background:#EDF1F8;margin:11px 0 0}
+body.mode-edu .modesw button{color:#5B6B85}
+body.mode-edu .modesw button.on{background:#1668E3;color:#fff;box-shadow:0 2px 8px rgba(22,104,227,.28)}
+body.mode-edu main{max-width:480px;padding:14px 13px calc(26px + env(safe-area-inset-bottom))}
+body.mode-edu .modal{background:rgba(15,37,71,.45)}
+body.mode-edu #toast{background:rgba(15,37,71,.94);border-radius:10px}
+.edu-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 11px}
+.edu-top .ttl{font-size:14.5px;font-weight:500;color:#0B2A5B;letter-spacing:-.3px}
+.edu-top .ttl small{display:block;font-weight:400;font-size:11px;color:#7A8AA3;margin-top:2px;letter-spacing:-.2px}
+.edu-top .allb{border:1px solid #D7E2F2;background:#fff;color:#1668E3;font-size:11.5px;padding:7px 10px;border-radius:9px;white-space:nowrap;flex:0 0 auto}
+.ecard{background:#fff;border-radius:16px;border:1px solid #E3E9F3;box-shadow:0 2px 10px rgba(16,42,84,.055);overflow:hidden;margin-bottom:13px}
+.ecard-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;color:#fff}
+.ecard-hd .who{display:flex;align-items:baseline;gap:6px;font-size:12.5px;color:rgba(255,255,255,.85)}
+.ecard-hd .who b{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.4px}
+.ecard-hd .sum{font-size:11.5px;color:rgba(255,255,255,.9);white-space:nowrap}
+.ecard-hd .sum b{font-size:17px;font-weight:700;color:#fff;margin-left:3px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.ehead,.erow{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px;align-items:center}
+.ehead{background:#FAFBFE;border-top:1px solid #EDF1F8;border-bottom:1px solid #EDF1F8;padding:6px 15px;font-size:10.5px;color:#8B9AB0;letter-spacing:-.2px}
+.ehead span:nth-child(2){text-align:right}
+.ehead span:nth-child(3){text-align:center}
+.erow{width:100%;border:0;border-top:1px solid #F1F4FA;background:#fff;padding:11px 15px;text-align:left;font-family:inherit}
+.erow:first-of-type{border-top:0}
+.erow:active{background:#F7FAFF}
+.enm{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#16233A;overflow:hidden;letter-spacing:-.3px}
+.enm i{font-style:normal;font-size:10.5px;color:#94A2B7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.efee{text-align:right;font-size:14px;font-weight:700;color:#0B2A5B;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.efee.no{font-size:11px;font-weight:500;color:#1668E3;background:#EDF4FF;border:1px dashed #B9D3F5;border-radius:7px;padding:3px 5px;justify-self:end;letter-spacing:-.2px}
+.eepay{justify-self:end;max-width:100%}
+.pchip{display:inline-block;font-size:10px;padding:3px 6px;border-radius:6px;border:1px solid;white-space:nowrap;letter-spacing:-.3px}
+.eadd{width:100%;border:0;border-top:1px dashed #E1E9F4;background:#fff;color:#1668E3;font-size:12.5px;padding:11px;font-family:inherit}
+.eadd:active{background:#F4F8FF}
+.eempty{padding:18px 15px;text-align:center;font-size:12.5px;color:#8B9AB0;line-height:1.65;border-top:1px solid #EDF1F8}
+.eempty b{color:#1668E3;font-weight:500}
+.esum{background:#0F2547;color:#fff;border-radius:18px;padding:16px 15px 15px;box-shadow:0 6px 20px rgba(11,33,66,.22)}
+.esum .k{font-size:12px;color:#A7BBD8;letter-spacing:-.2px}
+.esum .tot{font-size:29px;font-weight:700;letter-spacing:-1px;margin-top:2px;font-variant-numeric:tabular-nums}
+.esum .split{font-size:10.5px;color:#8FA6C6;margin-top:4px;letter-spacing:-.2px}
+.esum .div{height:1px;background:rgba(255,255,255,.13);margin:13px 0 12px}
+.esum .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.esum .tile{background:rgba(255,255,255,.07);border-radius:11px;padding:9px 10px}
+.esum .tile .lb{display:flex;align-items:center;gap:5px;font-size:10.5px;color:#A7BBD8;letter-spacing:-.2px}
+.esum .tile .lb svg{width:13px;height:13px;flex:0 0 13px;opacity:.9}
+.esum .tile .am{font-size:14.5px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.esum .tile.zero .am{color:#7E93B2;font-weight:500}
+.esum .fbtn{width:100%;margin-top:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12.5px;padding:10px;border-radius:11px;font-family:inherit}
+.edu-note{text-align:center;font-size:10.5px;color:#93A2B7;padding:7px 0 2px;line-height:1.5;letter-spacing:-.2px}
+/* --- 교육비 입력 시트 --- */
+.sheet.edu{font-family:'Noto Sans KR',system-ui,-apple-system,sans-serif;border-radius:18px;padding:16px 16px 18px;background:#fff;color:#16233A;max-width:420px}
+.sheet.edu h3{font-size:15px;font-weight:700;color:#0B2A5B;margin:0 0 3px;letter-spacing:-.3px}
+.sheet.edu .sd{font-size:11px;color:#8B9AB0;margin-bottom:13px;letter-spacing:-.2px;line-height:1.5}
+.ef{margin-bottom:11px}
+.ef>label{display:block;font-size:11.5px;color:#7A8AA3;margin-bottom:5px;letter-spacing:-.2px}
+.ein{width:100%;border:1px solid #DCE5F2;background:#FBFCFE;border-radius:10px;padding:10px 11px;font-size:14px;color:#16233A;outline:none;font-family:inherit}
+.ein:focus{border-color:#1668E3;background:#fff;box-shadow:0 0 0 3px rgba(22,104,227,.1)}
+.ein::placeholder{color:#AEBACB}
+.eseg{display:flex;gap:5px}
+.eseg button{flex:1 1 0;min-width:0;border:1px solid #DCE5F2;background:#FBFCFE;color:#5B6B85;border-radius:9px;padding:8px 3px;font-size:12px;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eseg button.on{border-color:#1668E3;background:#EDF4FF;color:#1668E3;font-weight:500}
+.efee-wrap{position:relative}
+.efee-wrap .won{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:12px;color:#8B9AB0}
+.efee-wrap .ein{padding-right:26px;font-variant-numeric:tabular-nums;font-weight:500}
+.echips{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.echips button{border:1px solid #DCE5F2;background:#fff;color:#5B6B85;font-size:11px;padding:5px 8px;border-radius:7px;font-family:inherit}
+.esheet-b{display:flex;gap:7px;margin-top:15px;align-items:stretch}
+.esheet-b .b1{flex:0 0 auto;white-space:nowrap;border:1px solid #DCE5F2;background:#fff;color:#5B6B85;border-radius:11px;padding:11px 15px;font-size:13px;font-family:inherit}
+.esheet-b .b2{flex:1;border:0;background:#1668E3;color:#fff;border-radius:11px;padding:11px;font-size:13.5px;font-weight:500;font-family:inherit;box-shadow:0 3px 10px rgba(22,104,227,.28)}
+.esheet-b .b3{flex:0 0 auto;white-space:nowrap;border:1px solid #F3D3D0;background:#FFF7F6;color:#C0392B;border-radius:11px;padding:11px 12px;font-size:13px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -295,6 +373,7 @@ code{background:#FFF2E6;border-radius:5px;padding:1px 5px;font-size:12px;color:#
     <div class="brand">🎒 <span>윤봄 학원 스케줄</span></div>
     <button class="allbtn" id="btnAll" data-act="all">👥 모두 보기</button>
   </div>
+  <div class="modesw" id="modeSw"></div>
   <div class="hdr-date"><span id="todayTxt"></span><span class="wd" id="todayWd"></span></div>
   <div class="kids" id="kidsRow"></div>
   <nav class="tabs" id="tabs"></nav>
@@ -332,7 +411,7 @@ const SYNC = {
   PATH: 'homes/6013b071e038aa90/academy/yunbom_schedule_v1',
   EMAIL: 'ourhome@family.local',
   on: false, ready: false, app: null, auth: null, db: null,
-  lastPush: 0, lastRemote: 0, timer: null,
+  lastPush: 0, lastRemote: 0, timer: null, eduTimer: null,
   SDK: {
     app: 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
     auth: 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
@@ -615,6 +694,12 @@ async function syncStart(pw){
       const v = s.val();
       if(v && v.updatedAt && v.updatedAt > (S.updatedAt || 0)) applyRemote(v);
     });
+    // 월 교육비는 같은 학원 칸 아래 eduCosts 잎 경로만 따로 읽고 씁니다
+    try{
+      const snapE = await SYNC.db.ref(EDU_PATH).once('value');
+      if(!applyRemoteEdu(snapE.val()) && E.updatedAt > 0) pushEduSync();
+      SYNC.db.ref(EDU_PATH).on('value', s => applyRemoteEdu(s.val()));
+    }catch(e){ /* 교육비 칸이 아직 막혀 있으면 이 폰에만 저장 */ }
     setSyncStatus('ok','☁️ 동기화 켜짐 · 가족 폰과 함께 보고 있어요');
     render();
   }catch(e){
@@ -641,15 +726,123 @@ async function syncResume(){
         SYNC.ready = true; SYNC.on = true;
         applyRemote(snap.val());
         SYNC.db.ref(SYNC.PATH).on('value', s => applyRemote(s.val()));
+        try{
+          const snapE = await SYNC.db.ref(EDU_PATH).once('value');
+          applyRemoteEdu(snapE.val());
+          SYNC.db.ref(EDU_PATH).on('value', s => applyRemoteEdu(s.val()));
+        }catch(e){}
       }catch(e){ SYNC.ready = false; }
     });
   }catch(e){ /* 조용히 로컬 모드로 */ }
 }
 function syncStop(){
   SYNC.ready = false; SYNC.on = false; localStorage.removeItem(SYNC_KEY);
-  try{ if(SYNC.db) SYNC.db.ref(SYNC.PATH).off(); }catch(e){}
+  try{ if(SYNC.db){ SYNC.db.ref(SYNC.PATH).off(); SYNC.db.ref(EDU_PATH).off(); } }catch(e){}
   toast('이 기기에만 저장할게요');
   render();
+}
+
+/* ============================================================
+   💰 월 교육비 — 저장은 학원 전용 칸 아래 잎 경로 eduCosts 하나뿐
+   · 시간표 데이터(yunbom_schedule_v1)는 건드리지 않습니다
+   ============================================================ */
+const EDU_KEY  = 'ybAcademy.eduCosts.v1';
+const EDU_PATH = 'homes/6013b071e038aa90/academy/eduCosts';
+const EDU_COLORS = [
+  { hd:'linear-gradient(135deg,#1E6FE8,#2F7DF2)' },
+  { hd:'linear-gradient(135deg,#159257,#1FA963)' },
+  { hd:'linear-gradient(135deg,#7A4FE0,#8B63EA)' },
+  { hd:'linear-gradient(135deg,#D9740A,#E88C22)' }
+];
+const EDU_PAYS = [
+  { k:'card',  label:'카드결제',     g:'card',  c:'#1668E3' },
+  { k:'local', label:'양산사랑카드', g:'local', c:'#12A05C' },
+  { k:'auto',  label:'자동이체',     g:'auto',  c:'#D98A0B' },
+  { k:'cash',  label:'현금·기타',    g:'cash',  c:'#6B7A90' }
+];
+const EDU_GROUPS = [
+  { g:'card',  label:'카드결제',  svg:'<rect x="1.5" y="3.5" width="13" height="9" rx="1.6"/><path d="M1.5 6.6h13"/>' },
+  { g:'local', label:'지역화폐',  svg:'<path d="M8 1.8l5.4 3.1v6.2L8 14.2 2.6 11.1V4.9z"/><path d="M5.7 8h4.6"/>' },
+  { g:'auto',  label:'자동이체',  svg:'<path d="M13.1 8a5.1 5.1 0 1 1-1.5-3.7"/><path d="M13.4 2v3h-3"/>' },
+  { g:'cash',  label:'현금·기타', svg:'<rect x="1.5" y="4" width="13" height="8" rx="1.4"/><circle cx="8" cy="8" r="1.8"/>' }
+];
+let E = { v:1, inited:false, items:[], updatedAt:0 };
+let eduForm = null;   // { id, kidId, name, fee, pay, memo } | null
+
+function eduNorm(p){
+  const d = { v:1, inited:false, items:[], updatedAt:0 };
+  if(!p || typeof p !== 'object') return d;
+  d.updatedAt = Number(p.updatedAt) || 0;
+  if(Array.isArray(p.items)) d.items = p.items.map((it, i) => ({
+    id: it.id || uid(),
+    kidId: it.kidId || '',
+    name: String(it.name || ''),
+    fee: (it.fee === 0 || it.fee) ? (Number(it.fee) || 0) : null,
+    pay: EDU_PAYS.some(x => x.k === it.pay) ? it.pay : 'card',
+    memo: String(it.memo || ''),
+    ord: isFinite(Number(it.ord)) ? Number(it.ord) : i
+  }));
+  d.inited = p.inited === true || d.items.length > 0;
+  return d;
+}
+function loadEdu(){
+  try{ const raw = localStorage.getItem(EDU_KEY); if(raw) E = eduNorm(JSON.parse(raw)); }catch(e){}
+}
+function saveEdu(skipSync){
+  try{ localStorage.setItem(EDU_KEY, JSON.stringify(E)); }catch(e){}
+  if(!skipSync) queueEduSync();
+}
+function eduPay(k){ return EDU_PAYS.find(p => p.k === k) || EDU_PAYS[0]; }
+function eduItemsOf(kidId){
+  return E.items.filter(i => i.kidId === kidId).slice().sort((a,b) => (a.ord||0) - (b.ord||0));
+}
+function eduAll(){ return E.items.filter(i => kidOf(i.kidId)); }
+function eduTotal(kidId){ return eduItemsOf(kidId).reduce((s,i) => s + (Number(i.fee)||0), 0); }
+function eduSum(){ return eduAll().reduce((s,i) => s + (Number(i.fee)||0), 0); }
+function eduGroupSum(g){
+  return eduAll().reduce((s,i) => s + (eduPay(i.pay).g === g ? (Number(i.fee)||0) : 0), 0);
+}
+/* 처음 열 때 시간표에 있는 과목(학교 제외)을 빈 금액으로 깔아 줍니다 */
+function eduSeed(){
+  if(E.inited) return false;
+  let ord = 0, added = 0;
+  S.kids.forEach(k => {
+    const seen = {};
+    S.academies.filter(a => a.kidId === k.id).forEach(a => {
+      const nm = String(a.name || '').trim();
+      if(!nm || /학교/.test(nm) || seen[nm]) return;
+      seen[nm] = 1;
+      E.items.push({ id:uid(), kidId:k.id, name:nm, fee:null, pay:'card', memo:'', ord: ord++ });
+      added++;
+    });
+  });
+  E.inited = true;
+  E.updatedAt = 0;   // 아직 금액을 안 넣었으니, 서버에 기록이 있으면 서버 것을 씁니다
+  return true;
+}
+function queueEduSync(){
+  if(!SYNC.ready) return;
+  clearTimeout(SYNC.eduTimer);
+  SYNC.eduTimer = setTimeout(() => { if(E.updatedAt > 0) pushEduSync(); }, 700);
+}
+function pushEduSync(){
+  if(!SYNC.ready || !SYNC.db) return;
+  SYNC.db.ref(EDU_PATH).set({ v:1, updatedAt: Date.now(), data: E })
+    .catch(e => { toast('교육비 저장이 막혔어요: ' + (e && e.message ? e.message : e)); });
+}
+function applyRemoteEdu(remote){
+  if(!remote || typeof remote !== 'object') return false;
+  const payload = remote.data || remote.state;
+  if(!payload) return false;
+  const rt = Number(remote.updatedAt || 0);
+  if(rt > (E.updatedAt || 0)){
+    E = eduNorm(payload);
+    E.updatedAt = rt;
+    try{ localStorage.setItem(EDU_KEY, JSON.stringify(E)); }catch(e){}
+    if(S.ui.tab === 'edu') render();
+    return true;
+  }
+  return false;
 }
 
 /* ============================================================
@@ -665,6 +858,10 @@ const TABS = [
 ];
 function renderHeader(){
   const d = new Date();
+  document.body.className = (S.ui.tab === 'edu') ? 'mode-edu' : '';
+  $('#modeSw').innerHTML =
+    `<button class="${S.ui.tab === 'edu' ? '' : 'on'}" data-act="mode" data-id="timetable">📅 시간표</button>` +
+    `<button class="${S.ui.tab === 'edu' ? 'on' : ''}" data-act="mode" data-id="edu">💰 월 교육비</button>`;
   $('#todayTxt').textContent = d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일';
   $('#todayWd').textContent = DOWLONG[d.getDay()];
   $('#btnAll').className = 'allbtn' + (S.ui.all ? ' on' : '');
@@ -1419,6 +1616,8 @@ function helpTab(){
     <div class="hitem"><span class="n">4</span><div class="tx"><b>👥 모두 보기</b>를 켜면 윤·봄 일정이 겹칠 때 <b>겹침</b> 표시가 나와요</div></div>
     <div class="hitem"><span class="n">5</span><div class="tx"><b>📆 캘린더</b>에서 매월 학원비 결제일과 수업을 보고 날짜별 메모를 남겨요</div></div>
     <div class="hitem"><span class="n">6</span><div class="tx"><b>📌 요일별 준비물</b>은 시간표 탭 아래에서 요일마다 적어 둘 수 있어요</div></div>
+    <div class="hitem"><span class="n">7</span><div class="tx">위의 <b>💰 월 교육비</b>를 누르면 어른용 <b>월 교육비 정리</b> 화면이 열려요. 과목을 누르면 금액·결제수단·할인/메모를 고칠 수 있고, 아래에 <b>전체 합계</b>와 <b>결제수단별 합계</b>가 자동으로 나와요</div></div>
+    <div class="hitem"><span class="n">8</span><div class="tx">교육비는 시간표와 <b>따로</b> 저장돼요(같은 학원 칸 안의 <code>eduCosts</code>). 시간표를 고치거나 새로 만들어도 금액은 그대로 남아요</div></div>
   </section>
   <section class="card">
     <h2>🏫 하교 시간</h2>
@@ -1445,17 +1644,143 @@ function helpTab(){
       <button class="btn danger sm" style="flex:1" data-act="reset">처음부터 다시</button>
     </div>
   </section>
-  <div class="muted" style="text-align:center;padding:4px 0 10px">🎒 윤봄 학원 스케줄 · 주아체 · 만든 날 2026.11.27</div>`;
+  <div class="muted" style="text-align:center;padding:4px 0 10px">🎒 윤봄 학원 스케줄 · 주아체 · 만든 날 2026.11.27 · 💰 월 교육비 2026.11.30</div>`;
 }
 
 /* ============================================================
    render / events
    ============================================================ */
+/* ============================================================
+   💰 월 교육비 화면 / 입력 시트 (어른용)
+   ============================================================ */
+function eduCard(k, idx){
+  const ac = EDU_COLORS[idx % EDU_COLORS.length];
+  const list = eduItemsOf(k.id);
+  const tot = list.reduce((s,i) => s + (Number(i.fee) || 0), 0);
+  const rows = list.length ? list.map(it => {
+    const p = eduPay(it.pay);
+    return `<button class="erow" data-act="eedit" data-id="${it.id}">
+      <span class="enm">${esc(it.name || '과목 없음')}${it.memo ? `<i>${esc(it.memo)}</i>` : ''}</span>
+      <span class="efee${it.fee ? '' : ' no'}">${it.fee ? fmtWon(it.fee) + '원' : '금액 입력'}</span>
+      <span class="eepay"><i class="pchip" style="color:${p.c};background:${tint(p.c,.09)};border-color:${tint(p.c,.3)}">${esc(p.label)}</i></span>
+    </button>`;
+  }).join('') : `<div class="eempty">아직 넣은 과목이 없어요<br>아래 <b>＋ 과목 추가</b>를 눌러 주세요</div>`;
+  return `<section class="ecard">
+    <div class="ecard-hd" style="background:${ac.hd}">
+      <div class="who"><b>${esc(k.name)}</b><span>${esc(gradeNow(k))}</span></div>
+      <div class="sum">월 합계<b>${fmtWon(tot)}원</b></div>
+    </div>
+    <div class="ehead"><span>과목</span><span>월 교육비</span><span>결제수단</span></div>
+    ${rows}
+    <button class="eadd" data-act="eadd" data-id="${k.id}">＋ 과목 추가</button>
+  </section>`;
+}
+function eduTab(){
+  const kids = S.kids;
+  const total = eduSum();
+  const n = eduAll().length;
+  const cards = kids.map((k,i) => eduCard(k,i)).join('');
+  const tiles = EDU_GROUPS.map(g => {
+    const am = eduGroupSum(g.g);
+    return `<div class="tile${am ? '' : ' zero'}">
+      <div class="lb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${g.svg}</svg>${esc(g.label)}</div>
+      <div class="am">${fmtWon(am)}원</div>
+    </div>`;
+  }).join('');
+  const split = kids.map(k => esc(k.name) + ' ' + fmtWon(eduTotal(k.id)) + '원').join(' · ');
+  const firstKid = kids[0] ? kids[0].id : '';
+  return `<div class="edu-top">
+      <div class="ttl">월 교육비 정리<small>과목 줄을 누르면 금액·결제수단을 고칠 수 있어요</small></div>
+      <button class="allb" data-act="eadd" data-id="${firstKid}">＋ 과목</button>
+    </div>
+    ${cards || '<div class="empty"><span class="big">💰</span>아이를 먼저 추가해 주세요</div>'}
+    <section class="esum">
+      <div class="k">월 총 교육비</div>
+      <div class="tot">${fmtWon(total)}원</div>
+      <div class="split">과목 ${n}개 · ${split}</div>
+      <div class="div"></div>
+      <div class="k">결제수단별 금액</div>
+      <div class="grid">${tiles}</div>
+      <button class="fbtn" data-act="eadd" data-id="${firstKid}">✎ 과목·금액 추가하기</button>
+    </section>
+    <div class="edu-note">${SYNC.ready ? '☁️ 가족 폰과 함께 저장돼요' : '이 폰에 저장돼요 · 다른 폰과 함께 보려면 도움말에서 동기화를 켜 주세요'}</div>`;
+}
+function openEduSheet(item, kidId){
+  eduForm = item
+    ? { id:item.id, kidId:item.kidId, name:item.name || '', fee:(item.fee == null ? '' : String(item.fee)), pay:item.pay || 'card', memo:item.memo || '' }
+    : { id:null, kidId: kidId || (S.kids[0] || {}).id, name:'', fee:'', pay:'card', memo:'' };
+  renderEduSheet();
+}
+function renderEduSheet(){
+  const f = eduForm; if(!f) return;
+  const kidBtns = S.kids.map(k =>
+    `<button data-act="eekid" data-id="${k.id}" class="${f.kidId === k.id ? 'on' : ''}">${esc(k.name)} ${esc(gradeNow(k))}</button>`).join('');
+  const payBtns = EDU_PAYS.map(p => {
+    const on = f.pay === p.k;
+    return `<button data-act="eepay" data-id="${p.k}" class="${on ? 'on' : ''}" style="${on ? 'color:' + p.c + ';border-color:' + p.c + ';background:' + tint(p.c,.08) : ''}">${esc(p.label)}</button>`;
+  }).join('');
+  const taken = {};
+  const cur = String(f.name || '').trim();
+  eduItemsOf(f.kidId).forEach(x => { if(x.id !== f.id) taken[x.name] = 1; });
+  if(cur) taken[cur] = 1;
+  const quick = S.academies.filter(a => a.kidId === f.kidId)
+    .map(a => String(a.name || '').trim())
+    .filter((nm, i, arr) => nm && !/학교/.test(nm) && !taken[nm] && arr.indexOf(nm) === i)
+    .slice(0, 6)
+    .map(nm => `<button data-act="eename" data-id="${esc(nm)}">${esc(nm)}</button>`).join('');
+  $('#sheet').className = 'sheet edu';
+  $('#sheet').innerHTML = `<h3>${f.id ? '✏️ 과목 고치기' : '＋ 과목 추가'}</h3>
+    <div class="sd">월 교육비와 결제수단을 적어 두면 아래에 합계가 자동으로 나와요</div>
+    <div class="ef"><label>아이</label><div class="eseg">${kidBtns}</div></div>
+    <div class="ef"><label>과목 / 학원 이름</label>
+      <input class="ein" id="e-name" value="${esc(f.name)}" placeholder="예) 영어학원" autocomplete="off">
+      ${quick ? `<div class="echips">${quick}</div>` : ''}</div>
+    <div class="ef"><label>월 교육비</label>
+      <div class="efee-wrap"><input class="ein" id="e-fee" type="number" inputmode="numeric" min="0" step="1000" value="${esc(f.fee)}" placeholder="0"><span class="won">원</span></div></div>
+    <div class="ef"><label>결제수단</label><div class="eseg pay">${payBtns}</div></div>
+    <div class="ef"><label>할인 / 메모 (없으면 비워 두세요)</label>
+      <input class="ein" id="e-memo" value="${esc(f.memo)}" placeholder="예) 형제할인 -10,000원 · 매월 25일"></div>
+    <div class="esheet-b">
+      ${f.id ? `<button class="b3" data-act="edel" data-id="${f.id}">삭제</button>` : ''}
+      <button class="b1" data-act="eclose">취소</button>
+      <button class="b2" data-act="eesave">${f.id ? '저장' : '추가'}</button>
+    </div>`;
+  $('#modal').classList.remove('hidden');
+  if(!f.id) setTimeout(() => { const el = document.getElementById('e-name'); if(el) el.focus(); }, 60);
+}
+function collectEduForm(){
+  if(!eduForm) return;
+  const g = id => { const el = document.getElementById(id); return el ? el.value : null; };
+  const nm = g('e-name'); if(nm !== null) eduForm.name = nm.trim();
+  const fe = g('e-fee'); if(fe !== null) eduForm.fee = fe;
+  const me = g('e-memo'); if(me !== null) eduForm.memo = me;
+}
+function saveEduForm(){
+  collectEduForm();
+  const f = eduForm; if(!f) return;
+  const nm = String(f.name || '').trim();
+  if(!nm){ toast('과목 이름을 넣어 주세요'); return; }
+  if(!kidOf(f.kidId)) { toast('아이를 골라 주세요'); return; }
+  const fee = (f.fee === '' || f.fee == null) ? null : Math.max(0, Math.round(Number(f.fee) || 0));
+  const editing = !!f.id;
+  if(editing){
+    const it = E.items.find(x => x.id === f.id);
+    if(it){ it.kidId = f.kidId; it.name = nm; it.fee = fee; it.pay = f.pay; it.memo = String(f.memo || '').trim(); }
+  }else{
+    const ord = E.items.length ? Math.max.apply(null, E.items.map(i => Number(i.ord) || 0)) + 1 : 0;
+    E.items.push({ id:uid(), kidId:f.kidId, name:nm, fee:fee, pay:f.pay, memo:String(f.memo || '').trim(), ord:ord });
+  }
+  E.inited = true; E.updatedAt = Date.now();
+  eduForm = null; closeModal(); saveEdu(); render();
+  toast(editing ? '저장했어요' : '과목을 추가했어요');
+}
+
 function render(){
   renderHeader();
   const m = $('#main');
   const t = S.ui.tab;
-  if(t === 'timetable') m.innerHTML = ttBar() + todayCard() + weekCard();
+  if(t === 'edu') m.innerHTML = eduTab();
+  else if(t === 'timetable') m.innerHTML = ttBar() + todayCard() + weekCard();
   else if(t === 'academy') m.innerHTML = ttBar() + academyTab();
   else if(t === 'calendar') m.innerHTML = ttBar() + calendarTab();
   else if(t === 'memo') m.innerHTML = memoTab();
@@ -1470,6 +1795,22 @@ document.addEventListener('click', e => {
   const act = b.dataset.act, id = b.dataset.id;
 
   if(act === 'tab'){ S.ui.tab = id; save(true); render(); return; }
+  if(act === 'mode'){ S.ui.tab = (id === 'edu') ? 'edu' : 'timetable'; save(true); render(); return; }
+  if(act === 'eadd'){ openEduSheet(null, id); return; }
+  if(act === 'eedit'){ const it = E.items.find(x => x.id === id); if(it) openEduSheet(it, it.kidId); return; }
+  if(act === 'eclose'){ eduForm = null; closeModal(); return; }
+  if(act === 'eekid'){ collectEduForm(); if(eduForm) eduForm.kidId = id; renderEduSheet(); return; }
+  if(act === 'eepay'){ collectEduForm(); if(eduForm) eduForm.pay = id; renderEduSheet(); return; }
+  if(act === 'eename'){ collectEduForm(); if(eduForm) eduForm.name = id; renderEduSheet(); return; }
+  if(act === 'eesave'){ saveEduForm(); return; }
+  if(act === 'edel'){
+    const it = E.items.find(x => x.id === id); if(!it) return;
+    if(!confirm('“' + it.name + '” 과목을 지울까요?')) return;
+    E.items = E.items.filter(x => x.id !== id);
+    E.inited = true; E.updatedAt = Date.now();
+    eduForm = null; closeModal(); saveEdu(); render(); toast('지웠어요');
+    return;
+  }
   if(act === 'kid'){ S.ui.all = false; S.ui.kid = id; save(true); render(); return; }
   if(act === 'all'){
     S.ui.all = !S.ui.all;
@@ -1698,12 +2039,14 @@ function openKidModal(k){
     </div>`;
   $('#modal').classList.remove('hidden');
 }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').className = 'sheet'; $('#sheet').innerHTML = ''; }
 $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
 
 /* ---------------- boot ---------------- */
 load();
+loadEdu();
 if(migrate()) save(true);
+if(eduSeed()) saveEdu(true);   // 시간표 과목 이름을 빈 금액으로 깔아 둡니다
 S.ui.tab = 'timetable';   // 앱을 열면 항상 시간표(오늘)부터 보여 줍니다
 render();
 // 동기화를 켜 두었던 기기라면, 저장된 로그인으로 조용히 다시 연결합니다
