@@ -2111,5 +2111,6 @@ render();
 if(SYNC.on && location.protocol.startsWith('http')) syncResume();
 window.addEventListener('beforeunload', () => { try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} });
 </script>
+<script src="font-pref.js?v=1"></script>
 </body>
 </html>
