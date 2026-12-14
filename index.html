@@ -496,6 +496,9 @@ function defState(){
 }
 let S = defState();
 let form = { open:false, id:null, days:[], draft:null };
+let navStack = ['timetable'];  // 뒤로가기용 — 지나온 탭 (첫 칸은 언제나 시간표)
+let histAt = 0;               // 단독 실행: 지금 history 몇 번째 칸에 있는지
+let histQuiet = 0;            // 단독 실행: 우리가 조용히 걷어내는 중인 칸 수
 let ttForm = null;            // { kidId, name, start, end } | null
 let calMonth = null;         // {y,m}
 let calSel = null;           // 'YYYY-MM-DD'
@@ -1008,6 +1011,7 @@ function renderTtSheet(){
   html += `<div class="factions"><button class="btn ghost" data-act="ttclose">닫기</button></div>`;
   $('#sheet').innerHTML = html;
   $('#modal').classList.remove('hidden');
+  backSync();
 }
 
 /* ============================================================
@@ -1804,6 +1808,7 @@ function renderEduSheet(){
       <button class="b2" data-act="eesave">${f.id ? '저장' : '추가'}</button>
     </div>`;
   $('#modal').classList.remove('hidden');
+  backSync();
   if(!f.id) setTimeout(() => { const el = document.getElementById('e-name'); if(el) el.focus(); }, 60);
 }
 function collectEduForm(){
@@ -1845,6 +1850,7 @@ function render(){
   else if(t === 'stats') m.innerHTML = ttBar() + statsTab();
   else m.innerHTML = helpTab();
   window.scrollTo({ top: 0 });
+  backSync();   // 화면이 바뀔 때마다 뒤로갈 곳이 있는지 맞춰 둡니다
 }
 
 document.addEventListener('click', e => {
@@ -1852,8 +1858,8 @@ document.addEventListener('click', e => {
   if(!b) return;
   const act = b.dataset.act, id = b.dataset.id;
 
-  if(act === 'tab'){ S.ui.tab = id; save(true); render(); return; }
-  if(act === 'mode'){ S.ui.tab = (id === 'edu') ? 'edu' : 'timetable'; save(true); render(); return; }
+  if(act === 'tab'){ setTab(id); save(true); render(); return; }
+  if(act === 'mode'){ setTab((id === 'edu') ? 'edu' : 'timetable'); save(true); render(); return; }
   if(act === 'eadd'){ openEduSheet(null, id); return; }
   if(act === 'eedit'){ const it = E.items.find(x => x.id === id); if(it) openEduSheet(it, it.kidId); return; }
   if(act === 'eclose'){ eduForm = null; closeModal(); return; }
@@ -1943,7 +1949,7 @@ document.addEventListener('click', e => {
     render(); return;
   }
   if(act === 'closeform'){ form = { open:false, id:null, days:[], draft:null }; render(); return; }
-  if(act === 'editac'){ const ac = S.academies.find(x => x.id === id); if(!ac) return; openAcForm(ac); S.ui.tab = 'academy'; render(); return; }
+  if(act === 'editac'){ const ac = S.academies.find(x => x.id === id); if(!ac) return; openAcForm(ac); setTab('academy'); render(); return; }
   if(act === 'delac'){
     const ac = S.academies.find(x => x.id === id); if(!ac) return;
     if(confirm('“' + ac.name + '” 을(를) 지울까요?')){
@@ -2096,9 +2102,113 @@ function openKidModal(k){
       <button class="btn" data-act="savekid">저장</button>
     </div>`;
   $('#modal').classList.remove('hidden');
+  backSync();
 }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').className = 'sheet'; $('#sheet').innerHTML = ''; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').className = 'sheet'; $('#sheet').innerHTML = ''; backSync(); }
 $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+
+/* ============================================================
+   🔙 뒤로가기 한 칸 — 모달 → 직전 탭 → 비서실
+   · 폰 뒤로가기(안드로이드 버튼·스와이프)를 눌렀을 때 앱이 통째로 닫히지 않고
+     지금 화면에서 한 단계만 되돌아갑니다.
+   · 비서실(인앱 뷰어 iframe) 안에서는 비서실이 뒤로가기를 대신 받아
+     { type:'av_back' } 으로 넘겨 줍니다 — 우리는 '더 갈 곳이 있는지'(av_sub)만 알려 줍니다.
+   · 단독 실행(브라우저 탭·홈 화면 앱)에서는 단계마다 history 칸을 쌓아 두고
+     popstate 에서 그 한 칸을 되돌립니다.
+   ============================================================ */
+function inFrame(){ try { return window.top !== window.self; } catch(e){ return true; } }
+function isModalOpen(){ const m = $('#modal'); return !!m && !m.classList.contains('hidden'); }
+function canGoBack(){ return isModalOpen() || navStack.length > 1; }
+
+/* 탭 옮기기 — 지나온 탭을 쌓아 두었다가 뒤로가기 한 번에 한 칸씩 돌아갑니다 */
+function setTab(next){
+  if(!next || next === S.ui.tab) return;
+  if(next === 'timetable') navStack = ['timetable'];
+  else if(navStack[navStack.length - 1] !== next) navStack.push(next);
+  S.ui.tab = next;
+}
+
+/* 뒤로가기 한 칸 — 모달이 열려 있으면 모달만(지금 탭 유지), 아니면 직전 탭으로 */
+function backStep(){
+  if(isModalOpen()){
+    ttForm = null; eduForm = null;
+    closeModal();
+    return;
+  }
+  if(navStack.length > 1){
+    navStack.pop();
+    S.ui.tab = navStack[navStack.length - 1] || 'timetable';
+    save(true);
+    render();
+    return;
+  }
+  backSync();   /* 더 갈 곳이 없음 — 비서실로 나가도 된다고 알려 둡니다 */
+}
+
+function navSnap(g){
+  return { acad:1, g:g, tab:S.ui.tab, nav:navStack.slice(), modal:isModalOpen() ? 1 : 0 };
+}
+function navWant(){ return Math.max(0, navStack.length - 1) + (isModalOpen() ? 1 : 0); }
+
+/* 화면이 바뀔 때마다 — 비서실에 '더 갈 곳 있음'을 알리거나, 단독 실행이면 history 칸을 맞춥니다 */
+function backSync(){
+  if(inFrame()){
+    try { window.parent.postMessage({ type:'av_sub', active: canGoBack() }, '*'); } catch(e){}
+    return;
+  }
+  if(!window.history || !window.history.pushState) return;
+  if(histQuiet > 0) return;                    /* 걷어내는 중 — 끝난 뒤에 다시 맞춥니다 */
+  const want = navWant();
+  if(want > histAt){
+    /* 한 단계 더 들어갔습니다 — 앞 칸은 그대로 두고 새 칸만 쌓습니다 */
+    while(histAt < want){
+      try { history.pushState(navSnap(histAt + 1), ''); histAt++; } catch(e){ break; }
+    }
+    return;
+  }
+  try { history.replaceState(navSnap(histAt), ''); } catch(e){}
+  if(histAt > want){
+    histQuiet = histAt - want;                 /* 앱 안에서 닫았을 때 남는 칸을 조용히 걷어냅니다 */
+    try { history.back(); } catch(e){ histQuiet = 0; }
+  }
+}
+
+/* 새로 고침으로 다시 열렸을 때 남아 있는 칸 수를 기억 (앱은 늘 시간표 첫 화면부터) */
+function histInit(){
+  histAt = 0; histQuiet = 0;
+  if(inFrame()) return;
+  try { const s = history.state; if(s && s.acad) histAt = Number(s.g) || 0; } catch(e){}
+}
+
+if(inFrame()){
+  /* 비서실이 뒤로가기를 대신 받아 넘겨 줍니다 */
+  window.addEventListener('message', function(e){
+    if(e.source && window.parent && e.source !== window.parent) return;
+    const d = e && e.data;
+    if(d && d.type === 'av_back') backStep();
+  });
+}else{
+  /* 단독 실행 — 쌓아 둔 칸을 한 칸씩 되돌립니다 */
+  window.addEventListener('popstate', function(e){
+    const s = e ? e.state : null;
+    if(histQuiet > 0){
+      histQuiet--;
+      histAt = (s && s.acad) ? (Number(s.g) || 0) : 0;
+      try { history.replaceState(navSnap(histAt), ''); } catch(err){}
+      if(histQuiet > 0){ try { history.back(); } catch(err){ histQuiet = 0; } }
+      return;
+    }
+    histAt = (s && s.acad) ? (Number(s.g) || 0) : 0;
+    const tab = (s && s.acad && s.tab) ? s.tab : 'timetable';
+    const keepOpen = !!(s && s.acad && s.modal);
+    if(s && s.acad && Array.isArray(s.nav) && s.nav.length) navStack = s.nav.slice();
+    else if(tab === 'timetable') navStack = ['timetable'];
+    let moved = false;
+    if(!keepOpen && isModalOpen()){ ttForm = null; eduForm = null; closeModal(); moved = true; }
+    if(tab !== S.ui.tab){ S.ui.tab = tab; save(true); render(); moved = true; }
+    if(!moved) { try { history.replaceState(navSnap(histAt), ''); } catch(err){} }
+  });
+}
 
 /* ---------------- boot ---------------- */
 load();
@@ -2106,6 +2216,8 @@ loadEdu();
 if(migrate()) save(true);
 if(eduSeed()) saveEdu(true);   // 시간표 과목 이름을 빈 금액으로 깔아 둡니다
 S.ui.tab = 'timetable';   // 앱을 열면 항상 시간표(오늘)부터 보여 줍니다
+navStack = ['timetable'];
+histInit();
 render();
 // 동기화를 켜 두었던 기기라면, 저장된 로그인으로 조용히 다시 연결합니다
 if(SYNC.on && location.protocol.startsWith('http')) syncResume();
